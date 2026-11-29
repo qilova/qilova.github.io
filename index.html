@@ -18,11 +18,12 @@ snaptr('init','233915bf-25f6-4119-9362-701fe3212185');
 snaptr('track','PAGE_VIEW');
 snaptr('track','VIEW_CONTENT');
 
-// Snapchat event: START_CHECKOUT (once per page visit)
+// Snapchat START_CHECKOUT event
 let snapCheckoutTracked=false;
 function trackSnapCheckout(){if(!snapCheckoutTracked){snapCheckoutTracked=true;if(typeof window.snaptr==='function')snaptr('track','START_CHECKOUT');}}
-document.querySelectorAll('a[href="#checkout"]').forEach(a=>a.addEventListener('click',trackSnapCheckout));
-document.querySelectorAll('[data-offer]').forEach(a=>a.addEventListener('click',trackSnapCheckout));
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('a[href="#checkout"],[data-offer]').forEach(a=>a.addEventListener('click',trackSnapCheckout));
+});
 </script>
 <!-- End Snapchat Pixel -->
 </head>
@@ -71,6 +72,78 @@ document.querySelectorAll('[data-offer]').forEach(a=>a.addEventListener('click',
 const offers={1:{name:'قطعة واحدة',price:173},2:{name:'قطعتان — العرض الأكثر اختياراً',price:199},3:{name:'ثلاث قطع',price:219}};
 let chosen=2;
 document.querySelectorAll('[data-offer]').forEach(a=>a.addEventListener('click',()=>{chosen=Number(a.dataset.offer);document.getElementById('offerName').textContent=offers[chosen].name;document.getElementById('offerPrice').textContent=offers[chosen].price+' ر.س'}));
-document.getElementById('orderForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('formStatus').textContent='تم تجهيز بياناتك. سيتم تفعيل إرسال الطلبات بعد ربط صفحة QILOVA بنظام الطلبات.';});
+const QILOVA_API_URL='https://script.google.com/macros/s/AKfycbxxBGHE4mZ5iDdplvvaFxVhrHoOMETyRoafgk8iG-DGx9vhY27JgFhc3VHFBO22hu4x0w/exec';
+const orderForm=document.getElementById('orderForm');
+const formStatus=document.getElementById('formStatus');
+const submitButton=orderForm.querySelector('button[type="submit"]');
+function createOrderId(){return 'QILOVA-'+Date.now()+'-'+Math.random().toString(36).slice(2,9).toUpperCase();}
+orderForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!orderForm.reportValidity())return;
+  const name=document.getElementById('customerName').value.trim();
+  const phone=document.getElementById('customerPhone').value.trim();
+  const transactionId=sessionStorage.getItem('qilova_pending_order_id')||createOrderId();
+  sessionStorage.setItem('qilova_pending_order_id',transactionId);
+  const params=new URLSearchParams(location.search);
+  const payload={
+    productSku:'QILOVA-KNEE-SUPPORT',
+    offerCode:chosen,
+    transactionId:transactionId,
+    name:name,
+    phone:phone,
+    pageUrl:location.href,
+    source:'QILOVA Website',
+    utm:{
+      utm_source:params.get('utm_source')||'',
+      utm_medium:params.get('utm_medium')||'',
+      utm_campaign:params.get('utm_campaign')||'',
+      utm_term:params.get('utm_term')||'',
+      utm_content:params.get('utm_content')||'',
+      sc_click_id:params.get(' ScCid')||params.get('sc_click_id')||params.get('ScCid')||''
+    }
+  };
+  submitButton.disabled=true;
+  submitButton.textContent='جارٍ إرسال طلبك...';
+  formStatus.style.color='#35d9e6';
+  formStatus.textContent='يرجى الانتظار، جارٍ إرسال الطلب.';
+  try{
+    const response=await fetch(QILOVA_API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(payload),
+      redirect:'follow'
+    });
+    const responseText=await response.text();
+    let result;
+    try{result=JSON.parse(responseText);}catch(parseError){throw new Error('تعذر قراءة تأكيد الطلب من النظام. حاول مرة أخرى.');}
+    if(result.ok===true&&result.saved===true){
+      sessionStorage.removeItem('qilova_pending_order_id');
+      formStatus.style.color='#35d9e6';
+      formStatus.textContent='تم استلام طلبك بنجاح! سنتواصل معك لتأكيد الطلب.';
+      if(typeof window.snaptr==='function'){
+        snaptr('track','PURCHASE',{
+          price:result.price||offers[chosen].price,
+          currency:result.currency||'SAR',
+          transaction_id:result.transactionId||transactionId
+        });
+      }
+      orderForm.reset();
+      chosen=2;
+      document.getElementById('offerName').textContent=offers[2].name;
+      document.getElementById('offerPrice').textContent=offers[2].price+' ر.س';
+    }else if(result.ok===true&&result.duplicate===true){
+      formStatus.style.color='#35d9e6';
+      formStatus.textContent='تم تسجيل هذا الطلب مسبقاً. سنتواصل معك قريباً.';
+    }else{
+      throw new Error(result.error||'لم يتم حفظ الطلب. تحقق من البيانات وحاول مرة أخرى.');
+    }
+  }catch(error){
+    formStatus.style.color='#ff806b';
+    formStatus.textContent=error.message||'تعذر إرسال الطلب. تحقق من اتصال الإنترنت وحاول مجدداً.';
+  }finally{
+    submitButton.disabled=false;
+    submitButton.textContent='تأكيد الطلب — الدفع عند الاستلام';
+  }
+});
 </script>
 </body></html>
