@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <details><summary>كيف يتم الدفع؟</summary><p>الدفع عند الاستلام حسب خيارات التوصيل المتاحة.</p></details>
 </div></section>
 <section class="section wrap" id="checkout"><div class="checkout"><div class="kicker" style="text-align:center">YOUR QILOVA ORDER</div><h2>أكمل طلبك الآن</h2><div class="selected"><span id="offerName">قطعتان — العرض الأكثر اختياراً</span><strong id="offerPrice">199 ر.س</strong></div>
-<form id="orderForm"><label for="customerName">الاسم الكامل</label><input id="customerName" name="name" autocomplete="name" placeholder="أدخل اسمك" required><label for="customerPhone">رقم الهاتف</label><input id="customerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required pattern="^(05\d{8}|5\d{8}|9665\d{8}|\+9665\d{8})$"><button class="cta" type="submit">تأكيد الطلب — الدفع عند الاستلام</button></form><p class="notice">أدخل الاسم ورقم الهاتف وسنتواصل معك لتأكيد الطلب قبل الشحن.</p><p id="formStatus" role="status" aria-live="polite" aria-atomic="true"></p></div></section>
+<form id="orderForm"><label for="customerName">الاسم الكامل</label><input id="customerName" name="name" autocomplete="name" placeholder="أدخل اسمك" required><label for="customerPhone">رقم الهاتف</label><input id="customerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required pattern="^(05\d{8}|5\d{8}|9665\d{8}|\+9665\d{8})$"><p id="formStatus" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p><button class="cta" type="submit">تأكيد الطلب — الدفع عند الاستلام</button></form><p class="notice">أدخل الاسم ورقم الهاتف وسنتواصل معك لتأكيد الطلب قبل الشحن.</p></div></section>
 </main>
 <footer class="footer"><div class="logo">QI<span>LO</span>VA</div><p>MOVE WITH CONFIDENCE.</p><p>© 2026 QILOVA. جميع الحقوق محفوظة.</p></footer>
 <div class="sticky"><a class="cta" href="#offers">اطلب QILOVA الآن</a></div>
@@ -106,7 +106,7 @@ orderForm.addEventListener('submit',async e=>{
   submitButton.textContent='جارٍ إرسال طلبك...';
   formStatus.className='pending';
   formStatus.textContent='يرجى الانتظار، جارٍ إرسال الطلب.';
-  formStatus.scrollIntoView({behavior:'smooth',block:'center'});
+  formStatus.style.display='block';formStatus.hidden=false;formStatus.scrollIntoView({behavior:'smooth',block:'center'});formStatus.focus({preventScroll:true});
   try{
     const response=await fetch(QILOVA_API_URL,{
       method:'POST',
@@ -121,7 +121,7 @@ orderForm.addEventListener('submit',async e=>{
       sessionStorage.removeItem('qilova_pending_order_id');
       formStatus.className='success';
       formStatus.textContent='✓ تم استلام طلبك بنجاح! سنتواصل معك قريباً لتأكيد الطلب.';
-      formStatus.scrollIntoView({behavior:'smooth',block:'center'});
+      formStatus.style.display='block';formStatus.hidden=false;formStatus.scrollIntoView({behavior:'smooth',block:'center'});formStatus.focus({preventScroll:true});
       if(typeof window.snaptr==='function'){
         snaptr('track','PURCHASE',{
           price:result.price||offers[chosen].price,
@@ -136,14 +136,14 @@ orderForm.addEventListener('submit',async e=>{
     }else if(result.ok===true&&result.duplicate===true){
       formStatus.className='success';
       formStatus.textContent='✓ تم تسجيل هذا الطلب مسبقاً. سنتواصل معك قريباً.';
-      formStatus.scrollIntoView({behavior:'smooth',block:'center'});
+      formStatus.style.display='block';formStatus.hidden=false;formStatus.scrollIntoView({behavior:'smooth',block:'center'});formStatus.focus({preventScroll:true});
     }else{
       throw new Error(result.error||'لم يتم حفظ الطلب. تحقق من البيانات وحاول مرة أخرى.');
     }
   }catch(error){
     formStatus.className='error';
     formStatus.textContent=error.message||'تعذر إرسال الطلب. تحقق من اتصال الإنترنت وحاول مجدداً.';
-    formStatus.scrollIntoView({behavior:'smooth',block:'center'});
+    formStatus.style.display='block';formStatus.hidden=false;formStatus.scrollIntoView({behavior:'smooth',block:'center'});formStatus.focus({preventScroll:true});
   }finally{
     submitButton.disabled=false;
     submitButton.textContent='تأكيد الطلب — الدفع عند الاستلام';
